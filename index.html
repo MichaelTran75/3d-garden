@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GHC · Thủy điện Gia Lai — Danh mục năng lượng tái tạo 3D</title>
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css?v=3213c282e7">
+</head>
+
+<body>
+  <div id="wrap">
+    <div id="scene"></div>
+    <div id="cookClock" role="timer" aria-label="Thời gian nấu còn lại" hidden>
+      <svg aria-hidden="true" viewBox="0 0 48 48" width="34" height="34" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g class="ck-steam" stroke="#a89a80" stroke-width="2.4"><path d="M17 14c3-3-2.6-4.6 0-8.5"/><path d="M25 14c3-3-2.6-4.6 0-8.5"/></g>
+        <path d="M30 21L43 7" stroke="#7a5230" stroke-width="2.6"/><path d="M35 21L46 10.5" stroke="#7a5230" stroke-width="2.6"/>
+        <path d="M8.5 23.5C11 15 37 15 39.5 23.5z" fill="#f0bd62"/>
+        <path d="M4.5 22.5h39c0 9-5 15-11.5 17.5V42.5H16V40C9.5 37.5 4.5 31.5 4.5 22.5z" fill="#b9512c"/>
+      </svg>
+      <span></span><strong></strong><i aria-hidden="true"></i>
+    </div>
+    <div class="ui panel" id="pickPanel" style="display:none;max-width:280px;top:64px;right:18px;">
+      <div class="ph" id="pickTitle">Đối tượng đã chọn</div>
+      <div id="pickBody"
+        style="font:12px/1.55 'Inter',system-ui;color:#403d33;white-space:pre-wrap;word-break:break-word;margin-top:4px;">
+      </div>
+      <div id="pickEditRow" style="display:none;margin-top:8px;">
+        <div
+          style="font:700 10.5px/1.5 'Inter',system-ui;color:#928c72;letter-spacing:.6px;text-transform:uppercase;margin-bottom:4px;">
+          Sửa vị trí (world) — xem trước trực tiếp</div>
+        <div style="display:flex;gap:5px;">
+          <input id="pickX" type="number" step="0.1" placeholder="x"
+            style="width:0;flex:1;font:12px/1 'Inter',system-ui;padding:6px 5px;border:1px solid rgba(75,74,70,.26);border-radius:6px;background:rgba(226,214,192,0.5);">
+          <input id="pickY" type="number" step="0.1" placeholder="y"
+            style="width:0;flex:1;font:12px/1 'Inter',system-ui;padding:6px 5px;border:1px solid rgba(75,74,70,.26);border-radius:6px;background:rgba(226,214,192,0.5);">
+          <input id="pickZ" type="number" step="0.1" placeholder="z"
+            style="width:0;flex:1;font:12px/1 'Inter',system-ui;padding:6px 5px;border:1px solid rgba(75,74,70,.26);border-radius:6px;background:rgba(226,214,192,0.5);">
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button id="pickReset"
+          style="font-family:inherit;font-size:12px;font-weight:600;line-height:1;color:#403d33;background:rgba(226,214,192,0.5);border:1px solid rgba(75,74,70,.26);border-radius:8px;padding:7px 10px;cursor:pointer;">Đặt
+          lại</button>
+        <button id="pickFocus" title="Đưa camera tới vật đang chọn (phím F / bấm đúp)"
+          style="font-family:inherit;font-size:12px;font-weight:600;line-height:1;color:#403d33;background:rgba(226,214,192,0.5);border:1px solid rgba(75,74,70,.26);border-radius:8px;padding:7px 10px;cursor:pointer;">Tới</button>
+        <button id="pickCopy"
+          style="flex:1;font-family:inherit;font-size:12px;font-weight:600;line-height:1;color:#403d33;background:rgba(226,214,192,0.5);border:1px solid rgba(75,74,70,.26);border-radius:8px;padding:7px 10px;cursor:pointer;">Sao
+          chép</button>
+        <button id="pickClose"
+          style="font-family:inherit;font-size:12px;font-weight:600;line-height:1;color:#403d33;background:rgba(226,214,192,0.5);border:1px solid rgba(75,74,70,.26);border-radius:8px;padding:7px 10px;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div class="ui panel" id="toolPop" style="display:none;position:absolute;width:210px;z-index:30;">
+      <div class="ph" id="toolPopTitle"></div>
+      <div id="toolPopMsg" style="font:12px/1.5 'Inter',system-ui;color:#403d33;margin-top:4px;"></div>
+      <div id="toolPopList"></div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button id="toolPopGo" type="button" style="flex:1;font-family:inherit;font-size:12px;font-weight:600;line-height:1;color:#403d33;background:rgba(226,214,192,0.5);border:1px solid rgba(75,74,70,.26);border-radius:8px;padding:7px 10px;cursor:pointer;"></button>
+        <button id="toolPopClose" type="button" style="font-family:inherit;font-size:12px;font-weight:600;line-height:1;color:#403d33;background:rgba(226,214,192,0.5);border:1px solid rgba(75,74,70,.26);border-radius:8px;padding:7px 10px;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div class="ui" id="coordTip"
+      style="z-index:7;display:none;pointer-events:none;font:600 11.5px/1.5 'Inter',system-ui;background: rgba(226, 214, 192, 0.5);border:1px solid rgba(75,74,70,.26);border-radius:8px;padding:6px 9px;box-shadow:0 6px 16px rgba(80,70,45,.16);white-space:nowrap;">
+    </div>
+    <section class="ui weather-dock" id="weather-dock" aria-label="Giờ và dự báo thời tiết">
+      <div class="weather-time">
+        <time id="clock" aria-label="Giờ địa phương">--:--</time>
+        <span id="weather-date">Giờ Pleiku</span>
+      </div>
+      <div class="dock-now">
+        <span id="weather-current-icon" role="img" aria-label="Đang tải thời tiết"></span>
+        <span id="weather-now-temp">—°</span>
+        <select id="weather-city" aria-label="Chọn thành phố xem thời tiết">
+          <option value="gialai">Gia Lai (Pleiku)</option>
+        </select>
+      </div>
+      <ol id="weather-forecast" aria-label="Dự báo 5 ngày tiếp theo"></ol>
+      <details class="dock-more">
+        <summary title="Chi tiết · nguồn dữ liệu" aria-label="Chi tiết và nguồn dữ liệu"><i class="ti ti-info-circle"></i></summary>
+        <div class="dock-more-body">
+          <div class="ph">Vận hành trực tiếp</div>
+          <div class="sub">Thủy điện H’Chan + H’Mun: 28,2 MW + 51,58 MWp điện mặt trời<br>1 nhà máy + 3 hệ thống áp mái</div>
+          <p class="overview-note">Ảnh minh hoạ</p>
+          <div class="weather-foot">
+            <span id="weather-status" role="status">Đang tải thời tiết…</span>
+            <button id="weather-refresh" type="button" title="Cập nhật thời tiết" aria-label="Cập nhật thời tiết">↻</button>
+          </div>
+          <div class="dock-credits">
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
+              title="Dữ liệu mô hình thời tiết Open-Meteo · tự cập nhật mỗi 15 phút">Thời tiết: Open-Meteo</a>
+            <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener noreferrer"
+              title="Nét nối 88 chòm sao theo bản đồ IAU / Sky &amp; Telescope: dữ liệu d3-celestial, Copyright (c) 2015 Olaf Frohn, giấy phép BSD-3-Clause (đã đóng gói, đỉnh khớp vào sao của danh mục Yale BSC5) · tên Hán Việt theo Wikipedia tiếng Việt">Chòm sao: d3-celestial</a>
+          </div>
+          <div class="dock-credits dock-credits-3d">
+            <a class="credit-head" href="https://sketchfab.com/" target="_blank" rel="noopener noreferrer"
+              title="Các mẫu 3D trong vườn lấy từ Sketchfab · rê chuột lên từng tên để xem giấy phép và phần đã sửa">Mẫu 3D · sketchfab.com</a>
+            <a href="https://sketchfab.com/3d-models/dji-mini-3-drone-with-remote-controller-24ce5dcfced44e3d9da46167da720603" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D drone + tay cầm: “DJI Mini 3 Drone with Remote Controller” của Marco Workspace, giấy phép CC BY 4.0 (đã tách phần, giảm lưới, nén)">Drone: Marco Workspace</a>
+            <a href="https://sketchfab.com/3d-models/ford-transit-l2h2-7ba3c31431f34104902c5efcc112d4af" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D xe: “Ford Transit L2H2” của geyges, giấy phép Sketchfab Standard (đã sửa thành xe nhà L3 tay lái nghịch, giảm lưới, nén; không được tách mẫu ra khỏi trang)">Xe: geyges</a>
+            <a href="https://sketchfab.com/3d-models/nelson-racing-engine-b-d6049e7c74544f13b3247f7c597837fc" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D động cơ: “Nelson Racing Engine B” của Rudy, giấy phép CC BY 4.0 (đã gộp, giảm lưới giữ màu, nén)">Động cơ: Rudy</a>
+            <a href="https://sketchfab.com/3d-models/gaz-69-vehicle-chassis-frame-e67d8918300f4aaeaa783a6e3b7053be" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D khung gầm: “GAZ-69 Vehicle Chassis / Frame” của Peter Gatchev, giấy phép CC BY 4.0 (bỏ lốp, vành, cản; kéo dài khung + các-đăng, hạ khung, lật trái–phải cho vừa xe Transit; giảm lưới, màu đỉnh, nén)">Khung gầm: Peter Gatchev</a>
+            <a href="https://sketchfab.com/3d-models/grass-trimmer-machine-0f57fcf619a94150afc5202689fc0309" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D máy cắt cỏ đeo lưng: “Grass Trimmer Machine” của Xorshift, giấy phép CC BY 4.0 (đã tách bộ phận, bỏ ống mềm vẽ lại bằng code, giảm lưới, nén)">Máy cắt cỏ: Xorshift</a>
+            <a href="https://sketchfab.com/3d-models/blue-heeler-australian-cattle-dog-17c6a24dfab7436e927bffd1738b4081" target="_blank" rel="noopener noreferrer"
+              title="“Blue Heeler - Australian Cattle Dog” của DavidA3D, giấy phép CC BY 4.0 (tách bộ phận, gắn xương và trọng số, thêm hàm cử động và lưỡi)">Chó: DavidA3D</a>
+            <a href="https://sketchfab.com/3d-models/cow-cd0d161476d64a9ca80f059bff3ccddd" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D bò: “Cow” của Stephengury, giấy phép CC BY 4.0 (dựng lại lưới, tách bộ phận, gắn da và dáng đi)">Bò: Stephengury</a>
+            <a href="https://sketchfab.com/3d-models/low-poly-racoon-run-animation-ee040f4719fa4b449176f860921a7655" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D gấu mèo: “Low-poly Racoon Run Animation” của avatrass, giấy phép CC BY 4.0 (giữ nguyên lưới, ảnh màu, trọng số da; da gắn vào khung chuyển động của vườn)">Gấu mèo: avatrass</a>
+            <a href="https://sketchfab.com/3d-models/low-poly-man-rigged-8ea0cf8ee8604777900a32d1ecdf1c41" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D kỹ sư: “Low Poly Man - Rigged” của MHKstudio, giấy phép CC BY 4.0 (giữ nguyên lưới, trọng số da; tô lại màu áo quần; da gắn vào khung chuyển động của vườn)">Kỹ sư: MHKstudio</a>
+            <a href="https://sketchfab.com/3d-models/chicken-rigged-6e3b93c078114c52bfe4cfa08b9843eb" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D gà mái: “Chicken - rigged” của Maf'j Alvarez, giấy phép CC BY 4.0 (đã gộp lưới, lược khung hoạt cảnh, bỏ chuyển động gốc của dáng đi)">Gà: Maf'j Alvarez</a>
+            <a href="https://sketchfab.com/3d-models/telescope-fd6863dd22874707b99b00af620fdfcc" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D kính thiên văn: “Telescope” của sieminskaola, giấy phép CC BY 4.0 (bỏ vỏ viền, ảnh màu nướng thành màu đỉnh, giảm lưới, nén)">Kính thiên văn: sieminskaola</a>
+            <a href="https://sketchfab.com/3d-models/need-some-space-d6521362b37b48e3a82bce4911409303" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D thiên hà: “Need some space?” của Loïc Norgeot, giấy phép CC BY 4.0 (căn tâm lõi, lọc còn 10 nghìn điểm, nén)">Thiên hà: Loïc Norgeot</a>
+            <a href="https://sketchfab.com/3d-models/moon-4db2273f6dd943b8ad7fa5e3b1b2431a" target="_blank" rel="noopener noreferrer"
+              title="Ảnh bề mặt trăng từ mẫu 3D “Moon” của Akshat, giấy phép CC BY 4.0 (chỉ dùng ảnh, thu 512 × 256 xám; pha trăng vẽ bằng shader)">Mặt trăng: Akshat</a>
+            <a href="https://sketchfab.com/3d-models/milky-way-skybox-hdri-panorama-b57711d6a450410ca612c4a36f08ce21" target="_blank" rel="noopener noreferrer"
+              title="Ảnh toàn cảnh Ngân Hà từ mẫu 3D “Milky Way Skybox HDRI panorama” của Aliaksandr.melas, giấy phép CC BY 4.0 (chỉ dùng ảnh, thu 1024 × 512 JPEG; quả cầu ảnh nổi khi ngắm sao vẽ bằng shader)">Ngân Hà: Aliaksandr.melas</a>
+            <a href="https://sketchfab.com/3d-models/blackhole-74cbeaeae2174a218fe9455d77902b5c" target="_blank" rel="noopener noreferrer"
+              title="Ảnh đĩa bồi tụ từ mẫu 3D “Blackhole” của rubykamen, giấy phép CC BY 4.0 (chỉ dùng ảnh đĩa: màu nền × alpha + ảnh phát sáng, thu 512² JPEG; hố đen + bẻ cong ánh sáng vẽ lại bằng shader)">Hố đen: rubykamen</a>
+            <a href="https://sketchfab.com/3d-models/jupiter-c5275eb96af245e4a8453837ac728a62" target="_blank" rel="noopener noreferrer"
+              title="Ảnh Jupiter từ mẫu 3D “jupiter” của Mieke Roth, giấy phép CC BY 4.0 (chỉ dùng ảnh màu, JPEG 1024 × 512; quả cầu, 4 trăng Galileo vẽ bằng code)">Jupiter: Mieke Roth</a>
+            <a href="https://sketchfab.com/3d-models/p-0301-b-8fc4bc4bc44e423b98add2acde561995" target="_blank" rel="noopener noreferrer"
+              title="Máy bơm + van từ mẫu 3D “P-0301 B” của athar_faz, giấy phép CC BY 4.0 (chỉ lấy bơm ly tâm, khớp nối, động cơ, 1 van; bỏ ống đo, thêm màu, giảm lưới, nén)">Máy bơm: athar_faz</a>
+            <a href="https://sketchfab.com/3d-models/realistic-hd-common-polypody-fern-2555-899bc51fa8b6440c87f7e74e60c16ef7" target="_blank" rel="noopener noreferrer"
+              title="Mẫu 3D dương xỉ: “Realistic HD Common polypody fern (25/55)” của PlantCatalog, giấy phép CC BY 4.0 (bỏ thân rễ, giảm lưới lá còn 45%, 1 ảnh lá WebP 512 dùng chung, màu từng lá thành màu đỉnh, nén)">Dương xỉ: PlantCatalog</a>
+            <a href="https://sketchfab.com/3d-models/books-and-magazines-d0b76eada5bd495abcdfb2b20e6f7ee6" target="_blank" rel="noopener noreferrer"
+              title="Sách + tạp chí trên kệ sách trong xe: mẫu 3D “Books and magazines” của Naira, giấy phép CC BY 4.0 (mỗi cuốn tách 1 nút, chỉ giữ ảnh màu WebP 256 / 512, xếp lại thành hàng)">Sách: Naira</a>
+            <a href="https://sketchfab.com/3d-models/hydrogenerator-old-work-630a3b2be6904bb1a5ec813a2c0a848f" target="_blank" rel="noopener noreferrer"
+              title="Tổ máy thủy điện trong nhà máy đập: mẫu 3D “Hydrogenerator | Old work” của TadenStar, giấy phép CC BY 4.0 (chỉ bản lắp đủ, bỏ nắp mặt cắt + cuộn dây trùng, 1 cánh hướng nước mẫu nhân 18, giảm lưới, màu ảnh thành màu đỉnh, nén)">Tổ máy thủy điện: TadenStar</a>
+            <a href="https://sketchfab.com/3d-models/big-mushroom-agisoftnaturechallenge-95bbb65f57d34a55affdc22b7824e432" target="_blank" rel="noopener noreferrer"
+              title="Nấm giá trên thân cây, gốc cưa, gỗ chết: mẫu 3D “Big mushroom - #AgisoftNatureChallenge” của Zacxophone, giấy phép Sketchfab Standard (bỏ mảnh vỏ, giảm lưới, màu ảnh chuyển thành màu đỉnh, nén; không được tách mẫu ra khỏi trang)">Nấm giá: Zacxophone</a>
+            <a href="https://sketchfab.com/3d-models/low-poly-mushroom-pack-d9a02f54d9854c4bbf95986c189e23c2" target="_blank" rel="noopener noreferrer"
+              title="Nấm đỏ chấm trắng + cụm nấm nâu dưới gốc cổ thụ: mẫu 3D “Low Poly Mushroom Pack” của EarlyMorrow3D, giấy phép Sketchfab Standard (chỉ lấy 2 loại, màu đỉnh, nén; không được tách mẫu ra khỏi trang)">Nấm: EarlyMorrow3D</a>
+            <a href="https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset" target="_blank" rel="noopener noreferrer"
+              title="Dáng đi của kỹ sư: Bandai Namco Research Motion Dataset, giấy phép CC BY-NC 4.0 (lấy một chu kỳ, chuyển sang bộ xương của vườn)">Dáng đi: Bandai Namco Research</a>
+            <a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener noreferrer"
+              title="Động tác leo bậc của kỹ sư: CMU Graphics Lab Motion Capture Database (chuyển sang bộ xương của vườn)">Leo bậc: CMU Graphics Lab</a>
+          </div>
+        </div>
+      </details>
+    </section>
+    <div id="weather-mast" aria-label="Số liệu trên cột khí tượng">
+      <span id="weather-mast-city">Gia Lai (Pleiku) · khí tượng</span>
+      <div class="weather-reading"><span>Nhiệt độ</span><strong id="weather-temperature">— °C</strong></div>
+      <div class="weather-reading"><span>Gió</span><strong id="weather-wind">— km/h</strong></div>
+      <small id="weather-mast-status">Đang tải…</small>
+    </div>
+
+    <div class="ui panel sim-panel" id="engPanel" hidden aria-label="Engineer">
+      <div class="eng-tabs" role="tablist" aria-label="Bảng Engineer">
+        <button type="button" role="tab" id="tabTools" aria-controls="toolsPanel" aria-selected="false"><i class="ti ti-tools" aria-hidden="true"></i>Tools</button>
+        <button type="button" role="tab" id="tabNeeds" aria-controls="simPanel" aria-selected="true"><i class="ti ti-heart" aria-hidden="true"></i>Nhu cầu<span class="tab-dot" id="tabNeedsDot" hidden aria-hidden="true"></span></button>
+      </div>
+      <div id="simPanel" role="tabpanel" aria-labelledby="tabNeeds" hidden>
+      <div class="sim-head">
+        <span class="sim-plumbob" id="simPlumbob" aria-hidden="true"></span>
+        <div class="sim-who"><b>Engineer</b><span id="simDoing"></span></div>
+        <span class="sim-emo" id="simEmo"></span>
+        <button id="simStop" class="eng-stop" type="button">■ Dừng</button>
+        <button id="simClose" type="button" aria-label="Đóng bảng chỉ số">✕</button>
+      </div>
+      <div class="sim-moods" id="simMoods"></div>
+      <div class="ph">Nhu cầu<span class="ph-note">dưới vạch: tâm trạng xấu · ~ còn bao lâu tới vạch</span></div>
+      <div class="sim-grid" id="simNeeds"></div>
+      <div class="ph">Kỹ năng</div>
+      <div id="simSkills"></div>
+      <div class="ph">Quan hệ · Công việc</div>
+      <div id="simRel"></div>
+    </div>
+
+      <div id="toolsPanel" role="tabpanel" aria-labelledby="tabTools" hidden>
+      <div class="sim-head">
+        <i class="ti ti-tools tl-ic" aria-hidden="true"></i>
+        <div class="sim-who"><b>Tools</b><span id="toolsDoing"></span></div>
+        <button id="toolsStop" class="eng-stop" type="button">■ Dừng</button>
+        <button id="toolsClose" type="button" aria-label="Đóng bảng Tools">✕</button>
+      </div>
+      <div class="ph">Bấm dụng cụ: Engineer làm việc đó</div>
+      <div id="toolsList"></div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+        const PLAIN = '#loading, #vanLoadPct, #cookClock, #engPanel, #engQueue, .sel-tip, #toolPop';
+
+        function cards(el, before, move) {
+          const next = el.textContent, row = make('garden-value', 'cards'), half = (cls, d, ...kids) => { const h = make('garden-half', cls, ...kids); h.dataset.d = d; return h; };
+          const same = before.length === next.length, shade = () => make('garden-shade');
+          let late = 0;
+          for (let i = next.length - 1; i >= 0; i--) {
+            const c = next[i], old = same ? before[i] : c;
+            if (c === ':') { row.prepend(make('garden-colon', '', c)); continue; }
+            const card = make('garden-card', '', make('garden-live', '', c));
+            if (!move || old === c) card.append(half('up', c), half('lo', c));
+            else {
+              card.append(half('up new', c), half('lo old', old), half('up over', old, shade()), half('lo land', c, shade()));
+              card.style.setProperty('--late', late + 'ms'); late += 38;
+            }
+            for (const h of card.querySelectorAll('garden-half')) h.setAttribute('aria-hidden', 'true');
+            row.prepend(card);
+          }
+          el.replaceChildren(row);
+        }
+        const lastTurn = new WeakMap();
+        function flip(el, before) {
+          const next = el.textContent;
+          if (!/\d/.test(next) || next === before || next.length > 180) return;
+          if (el instanceof SVGElement) {
+            const now = performance.now(), busy = now - (lastTurn.get(el) ?? -1e9) < 600; lastTurn.set(el, now);
+            if (!busy && el.localName === 'text' && el.animate) {
+              el.style.transformBox = 'fill-box';
+              el.style.transformOrigin = 'center';
+              el.animate([{scale:'1 0'},{scale:'1 1'}], 135);
+            }
+            return;
+          }
+          const old = before.match(/\d+/g) || [];
+          const line = document.createElement('garden-value');
+          let pos = 0, run = 0;
+          for (const m of next.matchAll(/\d+/g)) {
+            const digits = m[0], prev = (old[run++] || '').padStart(digits.length).slice(-digits.length);
+            line.append(next.slice(pos, m.index));
+            for (let i = 0; i < digits.length; i++) {
+              if (prev[i] === digits[i]) { line.append(digits[i]); continue; }
+              const cell = document.createElement('garden-digit');
+              const face = document.createElement('garden-face');
+              face.setAttribute('aria-hidden', 'true');
+              face.dataset.old = prev[i];
+              face.dataset.next = digits[i];
+              const live = document.createElement('garden-live');
+              live.textContent = digits[i];
+              const lower = face.cloneNode();
+              lower.className = 'lower';
+              cell.append(live, lower, face);
+              line.append(cell);
+            }
+            pos = m.index + digits.length;
+          }
+          if (!line.querySelector('garden-digit')) return;
+          line.append(next.slice(pos));
+          el.replaceChildren(line);
+        }
+
+        function compare(el, old) {
+          if (!(el instanceof Element) || el.matches('script,style,option,textarea,garden-value') || !el.isConnected) return;
+          if (!el.childElementCount) {
+            if (el.firstChild?.nodeType === 3) flip(el, old.map(n => n.textContent).join(''));
+          } else if (old.length === el.childNodes.length) {
+            old.forEach((node, i) => {
+              const cur = el.childNodes[i];
+              if (node.nodeType === 1 && node.nodeName === cur.nodeName && node !== cur)
+                compare(cur, Array.from(node.childNodes));
+            });
+          }
+        }
+        new MutationObserver(records => {
+          const still = reduced.matches || document.hidden, seen = new Set();
+          for (const r of records) {
+            if (!r.addedNodes.length || seen.has(r.target) || r.addedNodes[0].localName === 'garden-value') continue;
+            seen.add(r.target);
+            if (r.target.id === 'clock') { cards(r.target, Array.from(r.removedNodes, n => n.textContent).join(''), !still); continue; }
+            if (still || r.target.closest?.(PLAIN)) continue;
+            if (r.removedNodes.length)
+              compare(r.target, Array.from(r.removedNodes));
+          }
+        }).observe(document.body, {subtree:true, childList:true});
+        cards(document.getElementById('clock'), '', false);
+      })();
+</script>
+    <div id="loading" lang="en" role="status" aria-live="polite"><b id="ldPct">0%</b><span id="ldBar"><i></i></span><small id="ldTxt">Loading scene code…</small><small id="ldRam" title="Estimated total for this page once loaded: browser page process plus graphics process. Loading peaks higher; actual use varies with the browser and the view."><span id="ldEstimate"></span><span id="ldTime" aria-hidden="true"></span></small><small id="ldHigh" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.5"/><path d="M8 3.8v5"/><path d="M8 11.8v.1"/></svg>High RAM usage</small></div>
+    <script>
+      (() => {
+        const el = document.getElementById('loading'), pc = document.getElementById('ldPct'), bar = el.querySelector('#ldBar i'), tx = document.getElementById('ldTxt');
+        let lo = 0, hi = 8, t0 = performance.now(), last = t0, shown = 0, done = false;
+
+        const ram = document.getElementById('ldEstimate'), high = document.getElementById('ldHigh'), elapsed = document.getElementById('ldTime');
+        const SCENE_MB = 1360, PIXEL_BYTES = 262, HIGH_MB = 1000;
+        function estimate() {
+          const pixels = Math.min(innerWidth * innerHeight * Math.min(window.devicePixelRatio || 1, 1.6) ** 2, 1.6e6);
+          const total = SCENE_MB + pixels * PIXEL_BYTES / 1048576, text = 'EST. RAM ' + (total / 1024).toFixed(1) + ' GB';
+          if (ram.textContent !== text) ram.textContent = text;
+          high.hidden = total < HIGH_MB;
+        }
+        estimate();
+        window.addEventListener('resize', estimate);
+        let tenths = -1;
+        function clock(now) {
+          const tick = Math.floor(now / 100);
+          if (tenths === tick) return;
+          tenths = tick;
+          elapsed.textContent = ' · ' + (tick / 10).toFixed(1) + ' s';
+        }
+        clock(t0);
+        const draw = v => { const pct = Math.floor(v) + '%'; if (pc.textContent !== pct) pc.textContent = pct; bar.style.transform = 'scaleX(' + (v / 100).toFixed(4) + ')'; };
+        const frame = now => {
+          if (done || el.style.display === 'none') { window.removeEventListener('resize', estimate); return; }
+          clock(now);
+          const goal = lo + (hi - lo) * (1 - Math.exp(-(now - t0) / 2500)), dt = Math.min(0.25, (now - last) / 1000); last = now;
+          shown = Math.min(goal, shown + Math.max(0, goal - shown) * Math.min(1, dt * 6)); draw(shown); requestAnimationFrame(frame);
+        };
+        window.__ld = (p, cap, label) => {
+          if (done) return;
+          estimate();
+          if (p >= 100) { done = true; clock(performance.now()); window.removeEventListener('resize', estimate); draw(100); el.classList.add('done'); setTimeout(() => { el.style.display = 'none'; }, 450); return; }
+          if (p > lo) { lo = p; t0 = performance.now(); }
+          hi = Math.max(lo, cap ?? lo); if (label) tx.textContent = label;
+        };
+        requestAnimationFrame(frame);
+      })();
+</script>
+    <div id="err"></div>
+
+    <div id="vanLineBar" class="ui line-bar" title="Nét viền xe: 1 = mờ nhất · 100 = rõ hoàn toàn"><output id="vanLoadPct" class="van-load" hidden aria-live="polite"></output><i class="ti ti-truck"></i><input id="vanLineRange" type="range" min="1" max="100" step="1" value="100" aria-label="Nét viền xe, 1 đến 100"><output id="vanLineVal" for="vanLineRange">100</output></div>
+    <footer class="ui toolbar">
+      <button id="btnRotate" type="button" title="Tự xoay" aria-label="Tự xoay"><i class="ti ti-player-pause"></i></button>
+      <button id="btnLabels" type="button" title="Nhãn" aria-label="Nhãn"><i class="ti ti-tag"></i></button>
+      <button id="btnSky" type="button" title="Trời theo giờ thật" aria-label="Trời theo giờ thật"><i class="ti ti-sun-moon"></i></button>
+      <span class="tb-vol"><button id="btnSound" type="button" title="Mở tiếng (chim, gió, lửa, máy cắt cỏ, mưa, côn trùng đêm, ếch nhái)" aria-label="Mở tiếng (chim, gió, lửa, máy cắt cỏ, mưa, côn trùng đêm, ếch nhái)" aria-pressed="false"><i class="ti ti-volume-off"></i></button><span class="vol-pop"><input id="volRange" type="range" min="0" max="100" step="1" value="80" aria-label="Âm lượng, 0 đến 100" title="Âm lượng"></span></span>
+      <button id="btnZoomStops" type="button" title="Chọn mức thu phóng" aria-label="Chọn mức thu phóng" aria-controls="zoomStops" aria-expanded="false"><span>0%</span></button>
+      <span id="zoomStops" role="group" aria-label="Mức thu phóng" hidden>
+        <button type="button" data-zoom="0" title="Toàn cảnh">0%</button>
+        <button type="button" data-zoom="20" title="Cỏ và chim">20%</button>
+        <button type="button" data-zoom="40" title="Hoa, cá và cua">40%</button>
+        <button type="button" data-zoom="60" title="Ong và bướm">60%</button>
+        <button type="button" data-zoom="80" title="Đủ tán lá">80%</button>
+        <button type="button" data-zoom="100" title="Cận tối đa">100%</button>
+      </span>
+      <span class="tb-eng">
+        <button id="btnSim" type="button" class="tb-text" title="Chọn Engineer (hoặc giữ Shift + kéo chuột khoanh vùng) · cảm xúc, nhu cầu, kỹ năng, công việc" aria-label="Engineer"><i class="ti ti-diamond"></i><span class="tb-emoji">👷🏻‍♂️</span></button>
+        <span class="tb-sub"><button id="btnTools" type="button" title="Tools — giao việc cho Engineer: ngắm sao, cắt cỏ, câu cá, bay drone" aria-label="Tools"><i class="ti ti-tools"></i>Tools</button></span>
+      </span>
+    </footer>
+  </div>
+
+  <script src="js/weather.js?v=44ae04f39c"></script>
+  <script src="js/flight-nav.js?v=55079b3f58"></script>
+  <script src="js/app.js?v=9afd99dbfa"></script>
+</body>
+
+</html>
